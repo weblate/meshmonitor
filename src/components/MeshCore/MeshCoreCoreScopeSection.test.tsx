@@ -46,7 +46,8 @@ describe('MeshCoreCoreScopeSection', () => {
   it('shows the reason when a save is refused, and keeps the text', async () => {
     api.put.mockRejectedValue(new Error('not allowed'));
     render(<MeshCoreCoreScopeSection sourceId="s1" />);
-    await waitFor(() => expect(field()).toBeEnabled());
+    // The saved URL lands one effect after the field is enabled, and would overwrite an earlier edit.
+    await waitFor(() => expect(field().value).toBe('https://old.example.com'));
     fireEvent.change(field(), { target: { value: 'http://169.254.169.254' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('not allowed', 'error'));
