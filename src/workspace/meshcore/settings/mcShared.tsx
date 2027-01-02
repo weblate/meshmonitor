@@ -49,6 +49,8 @@ export interface McDockProps {
   error?: string | null;
   onSave(): void;
   onDiscard(): void;
+  /** The dock's Discard leaves the page instead, where there is nothing saved to go back to (a new rule, #7042). */
+  onLeave?(): void;
   /** The device, outside a MeshCore screen (a Reticulum page, Task 7.6). */
   sourceId?: string;
 }
@@ -58,7 +60,7 @@ export interface McDockProps {
  * Sends line, Discard and the page's own Save. One press, one save. While it
  * holds changes, a link out of the page asks first (LeaveGuard).
  */
-export function McDock({ changes, page, sends, saveLabel, saving, blocked, error, onSave, onDiscard, sourceId: device }: McDockProps) {
+export function McDock({ changes, page, sends, saveLabel, saving, blocked, error, onSave, onDiscard, onLeave, sourceId: device }: McDockProps) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
   const runtime = useContext(RuntimeContext);
@@ -76,7 +78,7 @@ export function McDock({ changes, page, sends, saveLabel, saving, blocked, error
     </button>
   );
   const discard = (
-    <button type="button" className={isPhone ? bar.secondary : bar.plain} disabled={saving || count === 0} onClick={onDiscard}>
+    <button type="button" className={isPhone ? bar.secondary : bar.plain} disabled={saving || count === 0} onClick={onLeave ?? onDiscard}>
       {t('workspace.settings.savebar.discard')}
     </button>
   );
