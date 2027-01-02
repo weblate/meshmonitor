@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router-dom';
 import LeaveGuard from '../LeaveGuard';
 
 const discard = vi.fn();
@@ -27,7 +27,7 @@ function renderApp() {
     <BrowserRouter>
       <Routes>
         <Route path="/home" element={<Home />} />
-        <Route path="/s" element={<LeaveGuard base="/s" pending={pending} />} />
+        <Route path="/s" element={<><Link to="/home">away</Link><LeaveGuard base="/s" pending={pending} /></>} />
       </Routes>
     </BrowserRouter>,
   );
@@ -87,5 +87,20 @@ describe('leave guard under BrowserRouter', () => {
       await new Promise((r) => setTimeout(r, 50));
     });
     await waitFor(() => expect(window.location.pathname).toBe('/home'));
+  });
+
+  it('Discard after a link lands on the link though the edits still count as held (#7042)', async () => {
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'open' }));
+    await waitFor(() => expect(window.history.length).toBeGreaterThan(1));
+    fireEvent.click(screen.getByRole('link', { name: 'away' }));
+    const sheet = await screen.findByRole('dialog');
+    await act(async () => {
+      fireEvent.click(within(sheet).getAllByRole('button').at(-1)!);
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(window.location.pathname).toBe('/home');
+    expect(screen.getByRole('button', { name: 'open' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

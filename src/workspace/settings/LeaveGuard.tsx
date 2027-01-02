@@ -78,6 +78,9 @@ export default function LeaveGuard({ base, pending }: { base: string; pending?: 
     // A placeholder push, or a step back, is on its way: nothing is pushed until it lands.
     pushing: false,
     popping: false,
+    // Discard changes is following a link: the page's edits may still count as held until it lands (a new
+    // rule or channel is unsaved by definition), and a placeholder pushed now would undo the navigation (#7042).
+    leaving: false,
     // The sheet is asking about a Back (set at once, before the target state lands).
     asking: false,
     // The browser's key for the last placeholder pushed (BrowserRouter writes it to history.state at once).
@@ -137,6 +140,7 @@ export default function LeaveGuard({ base, pending }: { base: string; pending?: 
       h.popping = false;
     }
     h.pushing = false;
+    h.leaving = false;
     // Back off the placeholder onto its page: where was it going, one entry further back?
     if (navigationType !== 'POP' || !active || guardBefore === null || from !== guardBefore || h.pos !== guardBefore - 1) return;
     const dest = h.stack[h.pos - 1]?.path;
@@ -158,7 +162,7 @@ export default function LeaveGuard({ base, pending }: { base: string; pending?: 
   useEffect(() => {
     const h = seen.current;
     // While edits are held, the page on screen always has a placeholder right on top of it.
-    if (active && h.guard !== h.pos && !h.pushing && !h.popping && !h.asking && !target) pushPlaceholder();
+    if (active && h.guard !== h.pos && !h.pushing && !h.popping && !h.leaving && !h.asking && !target) pushPlaceholder();
     if (!active && h.guard !== null) {
       const onIt = h.pos === h.guard;
       h.guard = null;
@@ -245,7 +249,9 @@ export default function LeaveGuard({ base, pending }: { base: string; pending?: 
     // A link followed from the placeholder takes its place in history.
     const onPlaceholder = h.guard !== null && h.pos === h.guard;
     h.guard = null;
-    if (target) void navigate(target.path, { replace: onPlaceholder });
+    if (!target) return;
+    h.leaving = true;
+    void navigate(target.path, { replace: onPlaceholder });
   };
   const keepEditing = () => {
     seen.current.asking = false;

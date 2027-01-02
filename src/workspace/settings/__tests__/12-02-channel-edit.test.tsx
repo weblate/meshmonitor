@@ -10,7 +10,7 @@
  */
 import type { ReactNode } from 'react';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expectBoard } from '../../test/boardChecks';
 import { g2, realUrl, renderSettings } from './renderSettings';
 import { boardChannels, g2With, pollWith } from './categoryFixtures';
@@ -165,6 +165,12 @@ describe('12-02-channel-edit', () => {
     expect(sheet).toHaveTextContent('New channel');
     expect(sheet).toHaveTextContent('Not saved to the device yet');
     expect(sheet).not.toHaveTextContent(/0 changes|, not saved/);
+    // #7042: a new channel stays unsaved, and Discard changes still leaves, once.
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(screen.queryByLabelText('Channel Name')).toBeNull());
+    await act(async () => new Promise((r) => setTimeout(r, 60)));
+    expect(realUrl()).toBe(`${g2}/settings/channels`);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('Generate never makes a 1-byte key: 1 byte is not offered, and LongFast (AQ==) generates 32 bytes', async () => {

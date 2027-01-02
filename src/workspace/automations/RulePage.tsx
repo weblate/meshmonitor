@@ -447,6 +447,8 @@ function Rule({ rule, isNew }: { rule: Automation; isNew: boolean }) {
         error={null}
         onSave={save}
         onDiscard={discard}
+        // A new rule is unsaved by definition: Discard gives it up (#7042).
+        onLeave={isNew ? () => void navigate(ENGINE, { replace: true }) : undefined}
       />
 
       <Sheet open={testOpen && isPhone && !tokens} onClose={() => setTestOpen(false)} title={t('workspace.rules.test.title')}>
